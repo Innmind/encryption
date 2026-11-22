@@ -18,7 +18,7 @@ final class DerivationKey
 
     public function destroy(): void
     {
-        /** @psalm-suppress PossiblyNullPropertyAssignmentValue If the PHP Doc is to be belived this should not happen */
+        /** @psalm-suppress PossiblyNullPropertyAssignmentValue If the PHP Doc is to be believed this should not happen */
         \sodium_memzero($this->value);
     }
 }
