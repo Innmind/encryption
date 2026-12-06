@@ -37,7 +37,7 @@ enum Algorithm
             $salt,
             $sensitivity,
         );
-        $kdfHeader = $version->kdfHeader($salt);
+        $kdfHeader = $version->kdfHeader($salt, $sensitivity);
 
         [$header, $session] = Encrypt\Session::new(
             $this,
