@@ -7,6 +7,7 @@ use Innmind\Frame\Frame;
 use Innmind\Immutable\{
     Sequence,
     Str,
+    Predicate\Instance,
 };
 
 final class Decrypt
@@ -47,7 +48,15 @@ final class Decrypt
             yield $chunks
                 ->via($decode)
                 ->map(Decrypt\Box::of(...))
+                // By adding 2 empty boxes if forces the call to aggregate below
+                // and if it's the only 2 boxes Box::followedBy() will throw as
+                // it means the Sequence doesn't start with an initialized session
+                ->append(Sequence::of(
+                    Decrypt\Box::empty(),
+                    Decrypt\Box::empty(),
+                ))
                 ->aggregate(static fn(Decrypt\Box|Decrypt\Chain $a, $b) => $a->followedBy($b))
+                ->keep(Instance::of(Decrypt\Chain::class))
                 ->flatMap(static fn($box) => $box->chunk(8192))
                 ->map(static fn($box) => $box->unwrap())
                 ->map(Decrypt\Chunk::of(...))

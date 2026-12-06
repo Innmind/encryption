@@ -24,21 +24,9 @@ final class Box
         return new self($value);
     }
 
-    /**
-     * @param int<1, max> $size
-     *
-     * @return Sequence<self>
-     */
-    public function chunk(int $size): Sequence
+    public static function empty(): self
     {
-        if ($this->value instanceof Str) {
-            return $this
-                ->value
-                ->chunk($size)
-                ->map(self::of(...));
-        }
-
-        return Sequence::of($this);
+        return new self(Str::of('', Str\Encoding::ascii));
     }
 
     /**
@@ -46,6 +34,13 @@ final class Box
      */
     public function followedBy(self $next): Sequence
     {
+        if (!($this->value instanceof Session)) {
+            // The session must be first value in the sequence. The normal flow
+            // is that this method is called for the first 2 values and then it
+            // is Chain::followedBy() that's called.
+            throw new \LogicException('Corrupted file');
+        }
+
         /**
          * The session can only be the first value
          * @psalm-suppress PossiblyInvalidArgument
@@ -62,14 +57,5 @@ final class Box
     {
         /** @psalm-suppress PossiblyInvalidArgument Session can only be the first value */
         return Chain::encrypted($this->value, $algorithm);
-    }
-
-    public function unwrap(): Header|Str
-    {
-        if ($this->value instanceof Str) {
-            return $this->value;
-        }
-
-        return Header::of(Str::of($this->value->kdfHeader()));
     }
 }
