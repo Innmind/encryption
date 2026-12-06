@@ -69,7 +69,7 @@ final class Decrypt
                 ->flatMap(
                     static function($pair) use (&$state) {
                         return Frame::chunk(\SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES)->map(
-                            static function($header) use (&$pair, &$state) {
+                            static function($header) use ($pair, &$state) {
                                 $state = \sodium_crypto_secretstream_xchacha20poly1305_init_pull(
                                     $header->toString(),
                                     $pair[1]->unwrap(),
