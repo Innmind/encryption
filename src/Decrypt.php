@@ -11,8 +11,6 @@ use Innmind\Immutable\{
 
 final class Decrypt
 {
-    private const int CHUNK = 8192 + \SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES;
-
     /** @var Frame<Decrypt\Session> */
     private Frame $decode;
 
