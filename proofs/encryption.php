@@ -91,10 +91,10 @@ return static function(Prove $prove) {
                                         ->toEncoding(Str\Encoding::ascii)
                                         ->length() - 1,
                                 )
-                                ->map(static fn($truntaed) => [
+                                ->map(static fn($truntaced) => [
                                     $encrypted->unwrap(),
                                     $password->unwrap(),
-                                    $truntaed,
+                                    $truntaced,
                                 ]),
                         ),
                 ),
