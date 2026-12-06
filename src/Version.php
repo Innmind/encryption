@@ -3,11 +3,9 @@ declare(strict_types = 1);
 
 namespace Innmind\Encryption;
 
+use Innmind\Frame\Frame;
 use Innmind\Immutable\Str;
 
-/**
- * @psalm-immutable
- */
 enum Version
 {
     case v1;
@@ -57,6 +55,37 @@ enum Version
             $salt,
             $sensitivity->pack(),
         );
+    }
+
+    /**
+     * @return Frame<array{string, DerivationKey}>
+     */
+    public function frame(Password $password): Frame
+    {
+        return $this
+            ->algorithm()
+            ->salt()
+            ->frame()
+            ->flatMap(
+                fn($salt) => $this
+                    ->sensitivity()
+                    ->frame()
+                    ->map(static fn($limits) => [$salt, $limits]),
+            )
+            ->map(function($tuple) use ($password) {
+                [$salt, $limits] = $tuple;
+                $kdfHeader = $this->kdfHeader($salt->toString(), $limits);
+                $key = $this->algorithm()->hash()->key(
+                    $password,
+                    $salt->toString(),
+                    $this->sensitivity(),
+                );
+
+                return [
+                    $kdfHeader,
+                    $key,
+                ];
+            });
     }
 
     /**

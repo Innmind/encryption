@@ -22,35 +22,8 @@ final class Decrypt
         $this->decode = Frame::chunk(4)
             ->map(Version::of(...))
             ->flatMap(
-                static fn($version) => $version
-                    ->algorithm()
-                    ->salt()
-                    ->frame()
-                    ->map(static fn($salt) => [$version, $salt]),
-            )
-            ->flatMap(
-                static fn($pair) => $pair[0]
-                    ->sensitivity()
-                    ->frame()
-                    ->map(static fn($limits) => [
-                        $pair[0]->kdfHeader($pair[1]->toString(), $limits),
-                        $pair[1]->toString(),
-                        $pair[0],
-                    ]),
-            )
-            ->map(static function($tuple) use ($password) {
-                [$kdfHeader, $salt, $version] = $tuple;
-                $key = $version->algorithm()->hash()->key(
-                    $password,
-                    $salt,
-                    $version->sensitivity(),
-                );
-
-                return [
-                    $kdfHeader,
-                    $key,
-                ];
-            });
+                static fn($version) => $version->frame($password),
+            );
     }
 
     /**
