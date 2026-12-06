@@ -37,16 +37,7 @@ final class Encrypt
 
             yield $chunks
                 ->filter(static fn($chunk) => !$chunk->empty())
-                ->add(Str::of('')) // to make sure there is always at least one chunk
-                ->map(static fn($chunk) => $chunk->toEncoding(Str\Encoding::ascii))
-                ->aggregate(
-                    static fn(Str $a, Str $b) => match ($b->empty()) {
-                        true => $a->chunk(8192), // this removes the appended empty chunk if there's at least one other chunk
-                        false => $a
-                            ->append($b)
-                            ->chunk(8192),
-                    },
-                )
+                ->via(Chunk::of(8192))
                 ->map(static fn($chunk) => $chunk->toString())
                 ->via(Sequence\Position::tag(...))
                 ->map($encrypt);
