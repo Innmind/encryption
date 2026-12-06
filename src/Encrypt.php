@@ -1,0 +1,57 @@
+<?php
+declare(strict_types = 1);
+
+namespace Innmind\Encryption;
+
+use Innmind\Immutable\{
+    Sequence,
+    Str,
+};
+
+final class Encrypt
+{
+    private function __construct(
+        private Password $password,
+    ) {
+    }
+
+    /**
+     * @param Sequence<Str> $chunks
+     *
+     * @return Sequence<Str>
+     */
+    public function __invoke(Sequence $chunks): Sequence
+    {
+        $password = $this->password;
+
+        return Sequence::lazy(static function() use ($chunks, $password) {
+            $version = Version::latest();
+
+            [$headers, $encrypt] = $version->algorithm()->encrypt(
+                $version,
+                $version->sensitivity(),
+                $password,
+            );
+
+            yield $headers;
+
+            yield $chunks
+                ->filter(static fn($chunk) => !$chunk->empty())
+                ->via(Chunk::of(8192))
+                ->map(static fn($chunk) => $chunk->toString())
+                ->via(Sequence\Position::tag(...))
+                ->map($encrypt);
+
+            /** @psalm-suppress InvalidMethodCall */
+            $encrypt->destroy();
+        })
+            ->flatMap(static fn($chunks) => $chunks)
+            ->map(Str::of(...))
+            ->map(static fn($chunk) => $chunk->toEncoding(Str\Encoding::ascii));
+    }
+
+    public static function of(Password $password): self
+    {
+        return new self($password);
+    }
+}
