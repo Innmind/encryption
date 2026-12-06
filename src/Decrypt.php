@@ -41,20 +41,16 @@ final class Decrypt
                 ->map(static function($session) use (&$state) {
                     $state = $session->state();
 
-                    return $session->kdfHeader();
+                    return $session;
                 })
-                ->map(Str::of(...))
-                ->map(Decrypt\Header::of(...))
                 ->passthrough();
 
             /** @psalm-suppress MixedArgumentTypeCoercion */
             yield $chunks
                 ->via($decode)
-                ->filter(static fn($chunk) => $chunk instanceof Decrypt\Header || !$chunk->empty())
-                ->flatMap(static fn($chunk) => match (true) {
-                    $chunk instanceof Str => $chunk->chunk(self::CHUNK),
-                    default => Sequence::of($chunk),
-                })
+                ->map(Decrypt\Box::of(...))
+                ->flatMap(static fn($box) => $box->chunk(8192))
+                ->map(static fn($box) => $box->unwrap())
                 ->aggregate(static fn(Decrypt\Header|Str $a, Str $b) => match (true) {
                     $a instanceof Str => $a->append($b)->chunk(self::CHUNK),
                     default => Sequence::of($a, $b),
