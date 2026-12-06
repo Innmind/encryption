@@ -58,7 +58,7 @@ enum Version
     }
 
     /**
-     * @return Frame<array{string, DerivationKey}>
+     * @return Frame<Decrypt\Session>
      */
     public function frame(Password $password): Frame
     {
@@ -72,19 +72,22 @@ enum Version
                     ->frame()
                     ->map(static fn($limits) => [$salt, $limits]),
             )
-            ->map(function($tuple) use ($password) {
+            ->flatMap(function($tuple) use ($password) {
                 [$salt, $limits] = $tuple;
-                $kdfHeader = $this->kdfHeader($salt->toString(), $limits);
-                $key = $this->algorithm()->hash()->key(
-                    $password,
-                    $salt->toString(),
-                    $this->sensitivity(),
-                );
+                $version = $this;
+                $algorithm = $this->algorithm();
+                $sensitivity = $this->sensitivity();
 
-                return [
-                    $kdfHeader,
-                    $key,
-                ];
+                return $algorithm
+                    ->frame()
+                    ->map(static fn($header) => $algorithm->decrypt(
+                        $version,
+                        $sensitivity,
+                        $password,
+                        $salt,
+                        $limits,
+                        $header,
+                    ));
             });
     }
 

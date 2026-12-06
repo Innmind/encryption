@@ -13,7 +13,7 @@ final class Decrypt
 {
     private const int CHUNK = 8192 + \SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES;
 
-    /** @var Frame<array{string, DerivationKey}> */
+    /** @var Frame<Decrypt\Session> */
     private Frame $decode;
 
     private function __construct(
@@ -38,21 +38,11 @@ final class Decrypt
         return Sequence::lazy(static function() use ($decode, $chunks) {
             $state = '';
             $decode = $decode
-                ->flatMap(
-                    static function($pair) use (&$state) {
-                        return Frame::chunk(\SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES)->map(
-                            static function($header) use ($pair, &$state) {
-                                $state = \sodium_crypto_secretstream_xchacha20poly1305_init_pull(
-                                    $header->toString(),
-                                    $pair[1]->unwrap(),
-                                );
-                                $pair[1]->destroy();
+                ->map(static function($session) use (&$state) {
+                    $state = $session->state();
 
-                                return $pair[0];
-                            },
-                        );
-                    },
-                )
+                    return $session->kdfHeader();
+                })
                 ->map(Str::of(...))
                 ->map(Decrypt\Header::of(...))
                 ->passthrough();
