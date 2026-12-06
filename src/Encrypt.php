@@ -26,20 +26,14 @@ final class Encrypt
 
         return Sequence::lazy(static function() use ($chunks, $password) {
             $version = Version::latest();
-            $salt = $version->algorithm()->salt()->new();
-            $key = $version->algorithm()->hash()->key(
-                $password,
-                $salt,
+
+            [$headers, $encrypt] = $version->algorithm()->encrypt(
+                $version,
                 $version->sensitivity(),
-            );
-            $kdfHeader = $version->kdfHeader($salt);
-
-            [$header, $encrypt] = $version->algorithm()->encrypt(
-                $key,
-                $kdfHeader,
+                $password,
             );
 
-            yield Sequence::of($kdfHeader, $header);
+            yield $headers;
 
             yield $chunks
                 ->filter(static fn($chunk) => !$chunk->empty())

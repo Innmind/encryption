@@ -60,7 +60,6 @@ final class Session
          * @var string $header
          */
         [$state, $header] = \sodium_crypto_secretstream_xchacha20poly1305_init_push($key->unwrap());
-        $key->destroy();
 
         return [$header, new self($algorithm, $kdfHeader, $state)];
     }

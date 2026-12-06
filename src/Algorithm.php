@@ -3,6 +3,8 @@ declare(strict_types = 1);
 
 namespace Innmind\Encryption;
 
+use Innmind\Immutable\Sequence;
+
 enum Algorithm
 {
     case xchacha20poly1305;
@@ -22,16 +24,28 @@ enum Algorithm
     }
 
     /**
-     * @return array{string, Encrypt\Session}
+     * @return array{Sequence<string>, Encrypt\Session}
      */
     public function encrypt(
-        DerivationKey $key,
-        string $kdfHeader,
+        Version $version,
+        Sensitivity $sensitivity,
+        Password $password,
     ): array {
-        return Encrypt\Session::new(
+        $salt = $this->salt()->new();
+        $key = $this->hash()->key(
+            $password,
+            $salt,
+            $sensitivity,
+        );
+        $kdfHeader = $version->kdfHeader($salt);
+
+        [$header, $session] = Encrypt\Session::new(
             $this,
             $key,
             $kdfHeader,
         );
+        $key->destroy();
+
+        return [Sequence::of($kdfHeader, $header), $session];
     }
 }
