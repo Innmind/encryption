@@ -34,11 +34,10 @@ final class Encrypt
             );
             $kdfHeader = $version->kdfHeader($salt);
 
-            /**
-             * @var string $header
-             */
-            [$state, $header] = \sodium_crypto_secretstream_xchacha20poly1305_init_push($key->unwrap());
-            $key->destroy();
+            [$header, $encrypt] = $version->algorithm()->encrypt(
+                $key,
+                $kdfHeader,
+            );
 
             yield Sequence::of($kdfHeader, $header);
 
@@ -56,25 +55,10 @@ final class Encrypt
                 )
                 ->map(static fn($chunk) => $chunk->toString())
                 ->via(Sequence\Position::tag(...))
-                ->map(
-                    static function($value) use (&$state, $kdfHeader) {
-                        return \sodium_crypto_secretstream_xchacha20poly1305_push(
-                            $state,
-                            $value->unwrap(),
-                            match ($value->first()) {
-                                true => $kdfHeader,
-                                false => '',
-                            },
-                            match ($value->last()) {
-                                true => \SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_FINAL,
-                                false => \SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_MESSAGE,
-                            },
-                        );
-                    },
-                );
+                ->map($encrypt);
 
-            /** @psalm-suppress MixedArgument */
-            \sodium_memzero($state);
+            /** @psalm-suppress InvalidMethodCall */
+            $encrypt->destroy();
         })
             ->flatMap(static fn($chunks) => $chunks)
             ->map(Str::of(...))

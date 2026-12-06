@@ -3,9 +3,6 @@ declare(strict_types = 1);
 
 namespace Innmind\Encryption;
 
-/**
- * @psalm-immutable
- */
 enum Algorithm
 {
     case xchacha20poly1305;
@@ -22,5 +19,19 @@ enum Algorithm
         return match ($this) {
             self::xchacha20poly1305 => Algorithm\Salt::xchacha20poly1305,
         };
+    }
+
+    /**
+     * @return array{string, Encrypt\Session}
+     */
+    public function encrypt(
+        DerivationKey $key,
+        string $kdfHeader,
+    ): array {
+        return Encrypt\Session::new(
+            $this,
+            $key,
+            $kdfHeader,
+        );
     }
 }
