@@ -27,6 +27,13 @@ enum Algorithm
         };
     }
 
+    public function chunk(): Algorithm\Chunk
+    {
+        return match ($this) {
+            self::xchacha20poly1305 => Algorithm\Chunk::xchacha20poly1305,
+        };
+    }
+
     /**
      * @return Frame<Str>
      */

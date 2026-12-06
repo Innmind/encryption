@@ -3,8 +3,11 @@ declare(strict_types = 1);
 
 namespace Innmind\Encryption\Decrypt;
 
-use Innmind\Immutable\Sequence;
-use Innmind\Immutable\Str;
+use Innmind\Encryption\Algorithm;
+use Innmind\Immutable\{
+    Sequence,
+    Str,
+};
 
 /**
  * @internal
@@ -36,6 +39,29 @@ final class Box
         }
 
         return Sequence::of($this);
+    }
+
+    /**
+     * @return Sequence<Chain>
+     */
+    public function followedBy(self $next): Sequence
+    {
+        /**
+         * The session can only be the first value
+         * @psalm-suppress PossiblyInvalidArgument
+         * @psalm-suppress MixedArgument
+         * @psalm-suppress PossiblyUndefinedMethod
+         */
+        return Sequence::of(
+            Chain::first($this->value),
+            Chain::encrypted($next->value, $this->value->algorithm()),
+        );
+    }
+
+    public function chain(Algorithm $algorithm): Chain
+    {
+        /** @psalm-suppress PossiblyInvalidArgument Session can only be the first value */
+        return Chain::encrypted($this->value, $algorithm);
     }
 
     public function unwrap(): Header|Str

@@ -21,6 +21,11 @@ final class Session
     ) {
     }
 
+    public function algorithm(): Algorithm
+    {
+        return $this->algorithm;
+    }
+
     public function state(): string
     {
         return $this->state;

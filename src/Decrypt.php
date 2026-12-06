@@ -49,12 +49,9 @@ final class Decrypt
             yield $chunks
                 ->via($decode)
                 ->map(Decrypt\Box::of(...))
+                ->aggregate(static fn(Decrypt\Box|Decrypt\Chain $a, $b) => $a->followedBy($b))
                 ->flatMap(static fn($box) => $box->chunk(8192))
                 ->map(static fn($box) => $box->unwrap())
-                ->aggregate(static fn(Decrypt\Header|Str $a, Str $b) => match (true) {
-                    $a instanceof Str => $a->append($b)->chunk(self::CHUNK),
-                    default => Sequence::of($a, $b),
-                })
                 ->map(Decrypt\Chunk::of(...))
                 ->prepend(Sequence::of(Decrypt\Chunk::none()))
                 ->aggregate(static fn(Decrypt\Chunk|Decrypt\Pull $a, Decrypt\Chunk $b) => $a->and($b))
